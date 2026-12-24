@@ -210,6 +210,39 @@ kubectl -n s4pc exec deploy/project-charter -c server -- node -e "fetch('http://
 # expect: {"configured":true}
 ```
 
+### 3d. Governance-brain grounding (optional)
+
+The charter can be grounded in the organization's **S/4HANA Public Cloud clean-core
+governance brain** — the same MCP server the SAP Code Reviewer uses, reached in-cluster at
+`http://brain.s4pc.svc.cluster.local:3002/mcp`. Before drafting, if the brain is configured,
+the app ([scripts/brain-enrich.js](scripts/brain-enrich.js)) fetches clean-core governance
+context for the SOW's scope and verifies released OData APIs (`API_*`) named in the SOW, then
+injects those **verified facts** into the draft/revise prompts.
+
+**Strictly-SOW-only is preserved:** brain facts are grounding/verification only — they go into
+the **Annex** (`annex.governanceChecks`, tagged `[brain]`) and never add to or change any of the
+11 charter components.
+
+**Credentials** come from a `brain-access` Secret in `s4pc` (created by the brain team) with keys
+`BRAIN_MCP_URL` and `BRAIN_API_KEY`. [deployment.yaml](k8s/deployment.yaml) wires them with
+`optional: true` — **if the Secret is absent, the app runs normally and skips the brain**
+([scripts/brain-client.js](scripts/brain-client.js)). It is a pure enhancement, never a hard dependency.
+
+> **Auth header gotcha (same as the reviewer):** in-cluster the brain is called with the API key
+> in the **`x-api-key`** header, NOT `Authorization: Bearer` — the `s4pc` Istio mesh reserves
+> `Authorization` for JWT validation. The client defaults to `x-api-key`
+> (overridable via `BRAIN_AUTH_HEADER` / `BRAIN_AUTH_PREFIX`).
+
+Verify the live connection from the pod:
+
+```powershell
+kubectl -n s4pc exec deploy/project-charter -c server -- node -e "fetch('http://localhost:5858/api/health?brain=1').then(r=>r.json()).then(j=>console.log(JSON.stringify(j.brain)))"
+# expect: {"configured":true,"ok":true,"sessionId":"..."}
+```
+
+At generation time the pod logs `[generate][brain] facts injected — …`, the charter JSON carries
+`_brainUsed: true`, and brain-verified items appear in the Annex's governance checks.
+
 ---
 
 ## 4. Assign the Role Collection
