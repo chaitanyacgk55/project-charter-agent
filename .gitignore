@@ -18,10 +18,10 @@ __pycache__/
 *.pyc
 .pytest_cache/
 
-# Node / build
+# Node / build (anchored to repo root so k8s/build/ Kaniko jobs are NOT ignored)
 node_modules/
-dist/
-build/
+/dist/
+/build/
 
 # Run data (if a backend is added later)
 artifacts/

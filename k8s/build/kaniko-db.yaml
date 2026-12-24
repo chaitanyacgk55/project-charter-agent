@@ -1,0 +1,60 @@
+# In-cluster build of the DB DEPLOYER image with Kaniko. Build context = the db/
+# subfolder of the public GitHub repo; image pushed to Kyma's internal Docker
+# Registry. The resulting image is run once by k8s/hdi-deploy-job.yaml.
+#
+#   kubectl apply -f k8s/build/kaniko-db.yaml
+#   kubectl -n s4pc wait --for=condition=complete job/kaniko-build-charter-db --timeout=15m
+#   kubectl -n s4pc logs job/kaniko-build-charter-db -f
+#
+# Re-run after changing db/ (a Job is immutable):
+#   kubectl -n s4pc delete job kaniko-build-charter-db --ignore-not-found
+#   kubectl apply -f k8s/build/kaniko-db.yaml
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: kaniko-build-charter-db
+  namespace: s4pc
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 3600
+  template:
+    spec:
+      restartPolicy: Never
+      volumes:
+        - name: dockerconfig
+          emptyDir: {}
+      initContainers:
+        - name: docker-config
+          image: busybox:1.36
+          command: ["sh", "-c"]
+          args:
+            - |
+              AUTH=$(printf '%s:%s' "$REG_USER" "$REG_PASS" | base64 | tr -d '\n')
+              cat > /kaniko/.docker/config.json <<EOF
+              {"auths":{"$PUSH_ADDR":{"auth":"$AUTH"}}}
+              EOF
+          env:
+            - name: PUSH_ADDR
+              value: "dockerregistry.docker-registry.svc.cluster.local:5000"
+            - name: REG_USER
+              valueFrom: { secretKeyRef: { name: dockerregistry-config, key: username } }
+            - name: REG_PASS
+              valueFrom: { secretKeyRef: { name: dockerregistry-config, key: password } }
+          volumeMounts:
+            - { name: dockerconfig, mountPath: /kaniko/.docker }
+      containers:
+        - name: kaniko
+          image: gcr.io/kaniko-project/executor:v1.23.2
+          args:
+            # Public repo -> no git credentials. Build context = the db/ subfolder.
+            - --context=git://github.com/chaitanyacgk55/project-charter-agent.git#refs/heads/btp-charter-agent
+            - --context-sub-path=db
+            - --dockerfile=Dockerfile
+            - --destination=dockerregistry.docker-registry.svc.cluster.local:5000/project-charter-db:v1
+            - --insecure
+            - --skip-tls-verify
+          volumeMounts:
+            - { name: dockerconfig, mountPath: /kaniko/.docker }
+          resources:
+            requests: { cpu: "500m", memory: "1Gi" }
+            limits: { cpu: "2", memory: "4Gi" }
