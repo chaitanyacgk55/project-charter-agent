@@ -39,6 +39,23 @@ spec:
               value: "5858"
             - name: NODE_ENV
               value: "production"
+            # s4pc governance brain (MCP) for optional clean-core grounding. Credentials
+            # come from the `brain-access` Secret (created by the brain team in this
+            # namespace). Optional: if the Secret/keys are absent the app runs normally
+            # and skips the brain. In-cluster the client sends the key as `x-api-key`
+            # (the s4pc Istio mesh reserves Authorization for JWT) — brain-client.js default.
+            - name: BRAIN_MCP_URL
+              valueFrom:
+                secretKeyRef:
+                  name: brain-access
+                  key: BRAIN_MCP_URL
+                  optional: true
+            - name: BRAIN_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: brain-access
+                  key: BRAIN_API_KEY
+                  optional: true
             # Shared HDI container (growActive-tools-hdi) for charter-audit logging.
             # The whole credentials object arrives as one JSON string (binding
             # secretKey: credentials). Optional: absent -> the app skips audit logging.

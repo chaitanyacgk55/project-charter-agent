@@ -153,7 +153,8 @@ Start your reply with `{` and end with `}`. No prose, no markdown fences, no com
     "factRegistry": [ { "fact": "<fact as captured>", "source": "<SOW locator>" }, ... ],
     "consistencyChecks": [ "<cross-table check result, e.g. 'Go-live date identical in comp 5 and comp 11'>", ... ],
     "fillChecklist": [ "[FILL: Client Name]", "[FILL: Sponsor Title]", ... ],
-    "pmReviewNotes": [ "<advisory red-flag note, clause-cited; never rewrites the charter>", ... ]
+    "pmReviewNotes": [ "<advisory red-flag note, clause-cited; never rewrites the charter>", ... ],
+    "governanceChecks": [ { "check": "<SOW-named API/scope item/topic>", "verdict": "confirmed|not-found|flag", "detail": "...", "source": "[brain]" }, ... ]
   },
   "summary": { "total": 11, "validated": <int>, "needsReview": <int>, "fillTokens": <int> }
 }
@@ -161,3 +162,8 @@ Start your reply with `{` and end with `}`. No prose, no markdown fences, no com
 
 `fillChecklist` lists every distinct `[FILL: …]` token you used anywhere. `summary.fillTokens`
 is its count. Keep cells and bullets short; split long content into several bullets/rows.
+
+`governanceChecks` is populated ONLY when a "VERIFIED GOVERNANCE CONTEXT" block from the clean-core
+brain is supplied in the user message; otherwise omit it or leave it empty. Those facts are
+grounding/verification only — put them here in the Annex and NEVER let them add to or change any of
+the 11 charter components (the charter body stays strictly SOW-derived).

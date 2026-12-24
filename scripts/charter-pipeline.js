@@ -66,7 +66,7 @@ function sowBlock(files, totalChars) {
     `\n===== END SOW DOCUMENTS =====\n`;
 }
 
-function buildDraftPrompt(project, files, totalChars, schemaSample) {
+function buildDraftPrompt(project, files, totalChars, schemaSample, brainBlock) {
   return (
     `Project name: ${project}\n\n` +
     `IMPORTANT — SDK MODE:\n` +
@@ -77,13 +77,14 @@ function buildDraftPrompt(project, files, totalChars, schemaSample) {
     (schemaSample
       ? `===== OUTPUT SHAPE (follow this JSON schema exactly) =====\n${schemaSample}\n===== END SHAPE =====\n\n`
       : '') +
+    (brainBlock || '') +
     sowBlock(files, totalChars) +
     `\nFinal instruction: respond with ONLY the JSON object matching the shape above. ` +
     `Start your reply with "{" and end with "}". No other characters before, after, or around the JSON.`
   );
 }
 
-function buildRevisePrompt(project, files, totalChars, charter) {
+function buildRevisePrompt(project, files, totalChars, charter, brainBlock) {
   return (
     `Project name: ${project}\n\n` +
     `You previously drafted the project charter below from the SOW. Now act as your own strict CRITIC and REVISER.\n` +
@@ -105,6 +106,7 @@ function buildRevisePrompt(project, files, totalChars, charter) {
     `Return the COMPLETE corrected charter as ONE JSON object in the SAME schema — no prose, no fences.\n` +
     `Start with "{" and end with "}".\n\n` +
     `===== YOUR PREVIOUS DRAFT (correct it) =====\n${JSON.stringify(charter)}\n===== END PREVIOUS DRAFT =====\n\n` +
+    (brainBlock || '') +
     sowBlock(files, totalChars)
   );
 }
@@ -125,7 +127,7 @@ function allValidated(charter) {
 // Throws a tagged error (err.stage = 'ai-core' | 'parse', err.raw?) only if the FIRST
 // draft fails — once a usable draft exists, later failures are swallowed and the best
 // draft is returned.
-async function runCharterPipeline({ agentBody, project, files, schemaSample, refinePasses = 1, log = () => {} }) {
+async function runCharterPipeline({ agentBody, project, files, schemaSample, brainBlock = '', refinePasses = 1, log = () => {} }) {
   const totalChars = files.reduce((n, f) => n + f.text.length, 0);
   let totalInput = 0, totalOutput = 0, lastModel = null;
   const accum = (u) => { if (u) { totalInput += u.input_tokens || 0; totalOutput += u.output_tokens || 0; } };
@@ -136,7 +138,7 @@ async function runCharterPipeline({ agentBody, project, files, schemaSample, ref
   try {
     draftReply = await invokeClaude({
       system: agentBody,
-      userMessage: buildDraftPrompt(project, files, totalChars, schemaSample),
+      userMessage: buildDraftPrompt(project, files, totalChars, schemaSample, brainBlock),
       maxTokens: DRAFT_MAX_TOKENS,
     });
   } catch (e) { e.stage = 'ai-core'; throw e; }
@@ -154,7 +156,7 @@ async function runCharterPipeline({ agentBody, project, files, schemaSample, ref
     try {
       const reply = await invokeClaude({
         system: agentBody,
-        userMessage: buildRevisePrompt(project, files, totalChars, charter),
+        userMessage: buildRevisePrompt(project, files, totalChars, charter, brainBlock),
         maxTokens: DRAFT_MAX_TOKENS,
       });
       accum(reply.usage); lastModel = reply.model || lastModel;

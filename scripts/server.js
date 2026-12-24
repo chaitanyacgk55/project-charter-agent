@@ -17,6 +17,8 @@
 try { require('dotenv').config({ path: require('path').join(__dirname, '..', '.env') }); }
 catch { /* dotenv optional — on Kyma env comes from the Secret, not a .env file */ }
 const { runCharterPipeline } = require('./charter-pipeline');
+const brain = require('./brain-client');
+const { runBrainEnrichment } = require('./brain-enrich');
 const malware = require('./malware-client');
 const hanaLogger = require('./hana-logger');
 const http = require('http');
@@ -342,10 +344,11 @@ async function handleGenerate(req, res) {
     ? Number(body.refinePasses)
     : Number(process.env.CHARTER_REFINE_PASSES ?? 1);
 
-  // Content-addressed cache (reports/.cache/<hash>.json). The pass count is part of
-  // the key, so changing it re-runs instead of serving a lower-effort cached charter.
+  // Content-addressed cache (reports/.cache/<hash>.json). The pass count and whether
+  // the brain is in play are part of the key, so changing either re-runs instead of
+  // serving a stale/lower-effort cached charter.
   const sourceHash = crypto.createHash('sha256')
-    .update(`passes=${refinePasses}\n` + files.map(f => f.name + '\n' + f.text).join('\n====\n'))
+    .update(`passes=${refinePasses};brain=${brain.isBrainEnabled() ? 1 : 0}\n` + files.map(f => f.name + '\n' + f.text).join('\n====\n'))
     .digest('hex');
   const cacheDir = path.join(ROOT, 'reports', '.cache');
   const cachePath = path.join(cacheDir, `${sourceHash}.json`);
@@ -364,11 +367,24 @@ async function handleGenerate(req, res) {
 
   if (!cacheHit) {
     const schemaSample = loadSchemaSample();
-    console.log(`[generate] running pipeline for project="${project}" (refinePasses=${refinePasses})`);
+
+    // Governance-brain grounding (best-effort). If the brain is configured, verify
+    // SOW-named SAP identifiers + fetch clean-core governance context and inject it
+    // into the prompts — ANNEX-only, never changing the SOW-derived charter body.
+    let brainBlock = '', brainUsed = false;
+    if (brain.isBrainEnabled()) {
+      try {
+        const enr = await runBrainEnrichment(files, (m) => console.log(m));
+        brainBlock = enr.block; brainUsed = enr.used;
+        console.log(`[generate][brain] ${enr.used ? 'facts injected' : 'no facts'} (${enr.stats})`);
+      } catch (e) { console.warn(`[generate][brain] enrichment failed (continuing without brain): ${e.message}`); }
+    }
+
+    console.log(`[generate] running pipeline for project="${project}" (refinePasses=${refinePasses}, brain=${brainUsed})`);
     let result;
     try {
       result = await runCharterPipeline({
-        agentBody, project, files, schemaSample, refinePasses,
+        agentBody, project, files, schemaSample, brainBlock, refinePasses,
         log: (m) => console.log(m),
       });
     } catch (e) {
@@ -391,6 +407,7 @@ async function handleGenerate(req, res) {
     charter._sourceHash = sourceHash;
     charter._backend = 'aicore';
     charter._passes = passes;
+    charter._brainUsed = brainUsed;
     charter.generatedAt = charter.generatedAt || new Date().toISOString();
 
     try { fs.mkdirSync(path.dirname(charterPath), { recursive: true }); } catch {}
@@ -451,6 +468,7 @@ async function handleGenerate(req, res) {
     sourceHash: sourceHash.slice(0, 12),
     charterUrl: `/reports/${project}-charter.json`,
     passes: passes ? passes.map(p => p.stage) : null,
+    brainUsed: Boolean(charter._brainUsed),
     summary: { total: components.length || 11, validated, needsReview, fillTokens },
     charter,
   });
@@ -501,12 +519,18 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/health') {
       const required = ['AICORE_CLIENT_ID', 'AICORE_CLIENT_SECRET', 'AICORE_AUTH_URL', 'AICORE_BASE_URL', 'AICORE_DEPLOYMENT_ID'];
       const missing = required.filter(k => !process.env[k]);
+      // Optional live brain probe: /api/health?brain=1 tries an MCP initialize.
+      let brainStatus = { configured: brain.isBrainEnabled() };
+      if (url.searchParams.get('brain') === '1' && brain.isBrainEnabled()) {
+        brainStatus = { configured: true, ...(await brain.ping()) };
+      }
       return sendJson(res, 200, {
         ok: missing.length === 0,
         aiCoreConfigured: missing.length === 0,
         aiCoreMissing: missing,
         aiCoreDeployment: process.env.AICORE_DEPLOYMENT_ID || null,
         aiCoreResourceGroup: process.env.AICORE_RESOURCE_GROUP || 'default',
+        brain: brainStatus,
         hana: { configured: hanaLogger.isEnabled() },
         malware: { configured: malware.isEnabled(), failClosed: process.env.MALWARE_SCAN_REQUIRED !== 'false' },
         platform: process.platform,
@@ -531,7 +555,7 @@ server.listen(PORT, () => {
   } else {
     console.log(`[health] AI Core configured: deployment=${process.env.AICORE_DEPLOYMENT_ID}, group=${process.env.AICORE_RESOURCE_GROUP || 'default'}`);
   }
-  console.log(`[health] HANA audit: ${hanaLogger.isEnabled() ? 'configured' : 'disabled'}; malware scan: ${malware.isEnabled() ? 'configured' : 'disabled'}`);
+  console.log(`[health] HANA audit: ${hanaLogger.isEnabled() ? 'configured' : 'disabled'}; malware scan: ${malware.isEnabled() ? 'configured' : 'disabled'}; brain: ${brain.isBrainEnabled() ? 'configured' : 'disabled'}`);
   console.log(`[health] charter pipeline: draft + ${Number(process.env.CHARTER_REFINE_PASSES ?? 1)} refine pass(es) (reflection)`);
   if (!fs.existsSync(AGENT_FILE)) console.warn(`[health] WARNING: agent file missing: ${AGENT_FILE}`);
 });

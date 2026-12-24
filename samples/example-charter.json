@@ -50,7 +50,8 @@
     "fillChecklist": ["[FILL: Project Name]", "[FILL: Client Name]", "[FILL: SI Name]"],
     "pmReviewNotes": [
       "No exclusions section present — scope-creep risk; confirm with client [SOW §2]"
-    ]
+    ],
+    "governanceChecks": []
   },
   "summary": { "total": 11, "validated": 1, "needsReview": 1, "fillTokens": 3 }
 }
