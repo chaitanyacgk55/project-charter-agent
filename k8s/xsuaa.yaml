@@ -1,0 +1,43 @@
+# XSUAA service instance + binding for Kyma (BTP service operator).
+# Apply:  kubectl apply -f k8s/xsuaa.yaml   (also applied by `kubectl apply -k .`)
+apiVersion: services.cloud.sap.com/v1
+kind: ServiceInstance
+metadata:
+  name: project-charter-xsuaa
+  namespace: s4pc
+spec:
+  serviceOfferingName: xsuaa
+  servicePlanName: application
+  parameters:
+    xsappname: project-charter
+    tenant-mode: dedicated
+    description: "Project Charter Agent — SOW-to-SAP PM_15 Project Charter for S/4HANA Public Cloud projects"
+    scopes:
+      - name: "$XSAPPNAME.Author"
+        description: "Permission to upload an SOW and generate a project charter"
+    attributes: []
+    role-templates:
+      - name: Author
+        description: "Authors can upload SOWs and generate project charters"
+        scope-references:
+          - "$XSAPPNAME.Author"
+        attribute-references: []
+    role-collections:
+      - name: Z_project_charter
+        description: "End-users of the Project Charter Agent"
+        role-template-references:
+          - "$XSAPPNAME.Author"
+    oauth2-configuration:
+      redirect-uris:
+        - "https://**"
+      credential-types:
+        - binding-secret
+---
+apiVersion: services.cloud.sap.com/v1
+kind: ServiceBinding
+metadata:
+  name: project-charter-xsuaa-binding
+  namespace: s4pc
+spec:
+  serviceInstanceName: project-charter-xsuaa
+  secretName: project-charter-xsuaa-binding

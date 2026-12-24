@@ -1,0 +1,34 @@
+# Secrets — never commit
+.env
+*.env
+backend/.env
+aicore-key.json
+xsuaa-key.json
+kubeconfig*.yaml
+
+# Runtime state (BTP server)
+uploads/*/
+reports/*.json
+reports/.cache/
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Node / build
+node_modules/
+dist/
+build/
+
+# Run data (if a backend is added later)
+artifacts/
+checkpoints/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: project-charter
+  namespace: s4pc
+  labels: { app: project-charter }
+spec:
+  # Single replica because the PVC is ReadWriteOnce (one node can mount it).
+  replicas: 1
+  strategy:
+    type: Recreate   # avoid two pods racing for the PVC during rollout
+  selector:
+    matchLabels: { app: project-charter }
+  template:
+    metadata:
+      labels: { app: project-charter }
+    spec:
+      securityContext:
+        fsGroup: 1000       # node user inside the image
+      imagePullSecrets:
+        # Pull from Kyma's internal Docker Registry. dockerregistry-config is
+        # auto-created in this namespace by the docker-registry module.
+        - name: dockerregistry-config
+      containers:
+        - name: server
+          # Built in-cluster by k8s/build/kaniko-app.yaml and pushed to the
+          # internal registry. localhost:32137 is this cluster's pull nodePort.
+          image: localhost:32137/project-charter:v1
+          imagePullPolicy: Always   # mutable :v1 in the internal registry
+          ports:
+            - containerPort: 5858
+              name: http
+          envFrom:
+            # AI Core + malware creds come from one Secret generated from .env.
+            - secretRef:
+                name: project-charter-secrets
+          env:
+            - name: PORT
+              value: "5858"
+            - name: NODE_ENV
+              value: "production"
+            # Shared HDI container (growActive-tools-hdi) for charter-audit logging.
+            # The whole credentials object arrives as one JSON string (binding
+            # secretKey: credentials). Optional: absent -> the app skips audit logging.
+            - name: HANA_CREDENTIALS
+              valueFrom:
+                secretKeyRef:
+                  name: growactive-tools-hdi-binding
+                  key: credentials
+                  optional: true
+          volumeMounts:
+            - name: data
+              mountPath: /app/uploads
+              subPath: uploads
+            - name: data
+              mountPath: /app/reports
+              subPath: reports
+          resources:
+            requests:
+              cpu: "250m"
+              memory: "512Mi"
+            limits:
+              cpu: "1500m"
+              memory: "2Gi"
+          livenessProbe:
+            httpGet: { path: /api/health, port: 5858 }
+            initialDelaySeconds: 20
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet: { path: /api/health, port: 5858 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: project-charter-data

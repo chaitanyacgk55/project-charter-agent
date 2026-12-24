@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Project Charter Agent — SAP S/4HANA Public Cloud</title>
+<style>
+  :root {
+    --ink:#1b1b1f; --muted:#6b6b76; --line:#e3e1da; --card:#faf9f5; --bg:#f1efe8;
+    --purple:#6b4ea8; --purple-bright:#8b5cf6; --green:#2f7d4f; --green-card:#e8f5ec;
+    --amber:#b7791f; --amber-card:#fdf3e3; --red:#b4313a;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+         color:var(--ink); background:var(--bg); line-height:1.5; }
+  header { background:#fff; border-bottom:1px solid var(--line); padding:14px 22px; display:flex; align-items:center; gap:12px; }
+  header .logo { width:30px; height:30px; border-radius:8px; background:linear-gradient(135deg,var(--purple),var(--purple-bright)); }
+  header h1 { font-size:16px; margin:0; font-weight:700; }
+  header .sub { font-size:12px; color:var(--muted); }
+  header .health { margin-left:auto; font-size:11.5px; color:var(--muted); font-family:monospace; }
+  .wrap { max-width:1060px; margin:0 auto; padding:22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px 20px; margin-bottom:18px; }
+  .card h2 { font-size:14px; margin:0 0 12px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  label { font-size:12.5px; font-weight:600; display:block; margin-bottom:5px; }
+  input[type=text], textarea { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:8px; font:inherit; background:#fff; }
+  textarea { min-height:120px; resize:vertical; font-family:inherit; }
+  .row { display:flex; gap:14px; flex-wrap:wrap; }
+  .row > div { flex:1; min-width:220px; }
+  button { font:inherit; font-weight:600; border:1px solid var(--line); border-radius:8px; padding:9px 16px; background:#fff; cursor:pointer; }
+  button.primary { background:var(--purple); color:#fff; border-color:var(--purple); }
+  button.primary:disabled { background:#c9c2dd; border-color:#c9c2dd; cursor:not-allowed; }
+  button:disabled { opacity:.55; cursor:not-allowed; }
+  .drop { border:2px dashed #cfc9bb; border-radius:10px; padding:22px; text-align:center; color:var(--muted); background:#fff; cursor:pointer; }
+  .drop.drag { border-color:var(--purple-bright); background:#f3e8ff; color:var(--purple); }
+  .files { margin-top:12px; display:flex; flex-direction:column; gap:7px; }
+  .file { display:flex; align-items:center; gap:10px; font-size:13px; background:#fff; border:1px solid var(--line); border-radius:8px; padding:7px 11px; }
+  .file .x { margin-left:auto; cursor:pointer; color:var(--muted); font-weight:700; }
+  .pill { font-size:11px; font-weight:700; border-radius:12px; padding:2px 9px; }
+  .pill.ok { background:var(--green-card); color:var(--green); }
+  .pill.warn { background:var(--amber-card); color:var(--amber); }
+  .pill.err { background:#fbe7e8; color:var(--red); }
+  .pill.run { background:#f3e8ff; color:var(--purple); }
+  .actions { display:flex; gap:12px; align-items:center; margin-top:4px; flex-wrap:wrap; }
+  .counter { font-size:13px; color:var(--muted); }
+  .comp { border:1px solid var(--line); border-radius:10px; margin-bottom:12px; background:#fff; overflow:hidden; }
+  .comp > .head { display:flex; align-items:center; gap:10px; padding:11px 14px; cursor:pointer; }
+  .comp > .head .n { font-weight:700; font-size:13.5px; }
+  .comp .body { padding:0 16px 14px; }
+  .comp ul { margin:6px 0; padding-left:20px; }
+  .comp li { margin:3px 0; font-size:13.5px; }
+  table { border-collapse:collapse; width:100%; margin:8px 0; font-size:13px; }
+  th, td { border:1px solid var(--line); padding:6px 9px; text-align:left; vertical-align:top; }
+  th { background:#f6f4ee; font-weight:700; }
+  .flags { font-size:12px; color:var(--amber); margin-top:6px; }
+  .missing { font-size:12px; color:var(--red); margin-top:4px; }
+  .muted { color:var(--muted); font-size:12.5px; }
+  .hidden { display:none; }
+  .err-box { background:#fbe7e8; border:1px solid #f0c3c6; color:var(--red); border-radius:8px; padding:10px 13px; font-size:13px; margin-top:12px; white-space:pre-wrap; }
+  .note { background:#fff8e8; border:1px solid #f0e2b8; border-radius:8px; padding:10px 13px; font-size:12.5px; color:#7a5c12; margin-top:10px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"></div>
+  <div>
+    <h1>Project Charter Agent</h1>
+    <div class="sub">SOW → SAP PM_15 Project Charter + Annex · S/4HANA Public Cloud</div>
+  </div>
+  <div class="health" id="health">checking…</div>
+</header>
+
+<div class="wrap">
+
+  <div class="card">
+    <h2>1 · Project &amp; SOW</h2>
+    <div class="row">
+      <div>
+        <label for="project">Project name</label>
+        <input type="text" id="project" placeholder="e.g. acme-s4-finance" value="charter-draft" />
+      </div>
+    </div>
+    <div style="margin-top:14px">
+      <label>Upload the signed SOW and supporting documents</label>
+      <div class="drop" id="drop">
+        <strong>Drop files here</strong> or click to choose · .docx, .doc, .txt, .md, .csv, .pdf, .pptx, .xlsx
+        <input type="file" id="file" multiple class="hidden" />
+      </div>
+      <div class="note">A scrubbed SOW is recommended — mask client-identifying details before uploading. Scrubbed values come back as <code>[FILL: …]</code> tokens. <strong>Best text fidelity:</strong> <code>.docx</code>, <code>.txt</code>, or pasted text. Other formats are scraped and may lose structure.</div>
+      <div class="files" id="files"></div>
+    </div>
+    <div style="margin-top:14px">
+      <label for="pasted">…or paste SOW text directly (optional)</label>
+      <textarea id="pasted" placeholder="Paste the SOW text here if you prefer not to upload a file."></textarea>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>2 · Generate</h2>
+    <div class="actions">
+      <button class="primary" id="go">Generate charter</button>
+      <button id="reset">Clear SOW</button>
+      <span class="counter" id="status"></span>
+    </div>
+    <div class="err-box hidden" id="error"></div>
+  </div>
+
+  <div class="card hidden" id="result">
+    <h2>3 · Draft charter</h2>
+    <div class="actions" style="margin-bottom:12px">
+      <span class="counter" id="summary"></span>
+      <button id="dlCharter">⬇ Download charter (.doc)</button>
+      <button id="dlAnnex">⬇ Download Annex (.doc)</button>
+    </div>
+    <div class="note">This is a <strong>first draft for human review</strong>. Complete every <code>[FILL: …]</code> token, resolve items flagged <em>"not covered in SOW"</em>, and validate against the SOW before the charter is finalised or signed.</div>
+    <div id="components" style="margin-top:14px"></div>
+    <div id="annex"></div>
+  </div>
+
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let uploaded = [];       // {name, status}
+let lastCharter = null;
+
+// ── Health badge ──
+fetch('/api/health').then(r => r.json()).then(h => {
+  const bits = [];
+  bits.push('AI Core ' + (h.aiCoreConfigured ? '✓' : '✗'));
+  bits.push('malware ' + (h.malware && h.malware.configured ? '✓' : '—'));
+  bits.push('audit ' + (h.hana && h.hana.configured ? '✓' : '—'));
+  $('health').textContent = bits.join('  ·  ');
+}).catch(() => { $('health').textContent = 'offline'; });
+
+function project() { return ($('project').value || '').trim(); }
+
+// ── Upload handling ──
+const drop = $('drop');
+drop.addEventListener('click', () => $('file').click());
+$('file').addEventListener('change', (e) => uploadMany(e.target.files));
+['dragover','dragenter'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('drag'); }));
+['dragleave','drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('drag'); }));
+drop.addEventListener('drop', e => { if (e.dataTransfer.files.length) uploadMany(e.dataTransfer.files); });
+
+async function uploadMany(fileList) {
+  const p = project();
+  if (!p) { showError('Enter a project name first.'); return; }
+  clearError();
+  for (const f of fileList) {
+    const entry = { name: f.name, status: 'uploading' };
+    uploaded.push(entry); renderFiles();
+    try {
+      const res = await fetch('/api/upload/' + encodeURIComponent(p) + '/' + encodeURIComponent(f.name), {
+        method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: f,
+      });
+      const j = await res.json().catch(() => ({}));
+      if (res.ok && j.ok) entry.status = 'clean';
+      else if (res.status === 422) entry.status = 'infected';
+      else entry.status = 'error:' + (j.error || res.status);
+    } catch (e) { entry.status = 'error:' + e.message; }
+    renderFiles();
+  }
+}
+
+function renderFiles() {
+  const el = $('files'); el.innerHTML = '';
+  uploaded.forEach((f, i) => {
+    const div = document.createElement('div'); div.className = 'file';
+    const name = document.createElement('span'); name.textContent = f.name; div.appendChild(name);
+    const pill = document.createElement('span');
+    if (f.status === 'uploading') { pill.className = 'pill run'; pill.textContent = 'scanning…'; }
+    else if (f.status === 'clean') { pill.className = 'pill ok'; pill.textContent = 'clean'; }
+    else if (f.status === 'infected') { pill.className = 'pill err'; pill.textContent = 'malware — rejected'; }
+    else { pill.className = 'pill err'; pill.textContent = f.status.replace(/^error:/, 'error: '); }
+    div.appendChild(pill);
+    const x = document.createElement('span'); x.className = 'x'; x.textContent = '✕';
+    x.title = 'Remove'; x.onclick = () => removeFile(i);
+    div.appendChild(x);
+    el.appendChild(div);
+  });
+}
+
+async function removeFile(i) {
+  const f = uploaded[i]; const p = project();
+  uploaded.splice(i, 1); renderFiles();
+  if (f.status === 'clean') {
+    try { await fetch('/api/upload/' + encodeURIComponent(p) + '/' + encodeURIComponent(f.name), { method: 'DELETE' }); } catch {}
+  }
+}
+
+$('reset').onclick = async () => {
+  const p = project(); if (!p) return;
+  try { await fetch('/api/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ project: p }) }); } catch {}
+  uploaded = []; renderFiles(); $('pasted').value = '';
+  $('result').classList.add('hidden'); $('status').textContent = 'SOW cleared.';
+};
+
+// ── Generate ──
+$('go').onclick = async () => {
+  const p = project();
+  if (!p) { showError('Enter a project name first.'); return; }
+  const hasClean = uploaded.some(f => f.status === 'clean');
+  const pasted = $('pasted').value.trim();
+  if (!hasClean && !pasted) { showError('Upload at least one clean document, or paste the SOW text.'); return; }
+  clearError();
+  $('go').disabled = true; $('status').textContent = 'Generating — calling SAP AI Core (this can take a minute)…';
+  try {
+    const res = await fetch('/api/generate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ project: p, pastedText: pasted || undefined }),
+    });
+    const j = await res.json().catch(() => ({}));
+    if (!res.ok || !j.ok) { showError((j.error || ('HTTP ' + res.status)) + (j.preview ? '\n\n' + j.preview : '')); $('status').textContent = ''; return; }
+    lastCharter = j.charter;
+    $('status').textContent = j.cached ? 'Served from cache.' : 'Done.';
+    renderCharter(j);
+  } catch (e) { showError(e.message); $('status').textContent = ''; }
+  finally { $('go').disabled = false; }
+};
+
+// ── Render ──
+function esc(s) { return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+function renderCharter(j) {
+  const c = j.charter; const s = j.summary || {};
+  $('result').classList.remove('hidden');
+  const passInfo = j.cached ? ' · cached'
+    : (Array.isArray(j.passes) && j.passes.length ? ' · ' + j.passes.join(' → ') : '');
+  $('summary').textContent = `${s.validated || 0}/${s.total || 11} components validated · ${s.needsReview || 0} need review · ${s.fillTokens || 0} FILL tokens` + passInfo;
+  const comps = $('components'); comps.innerHTML = '';
+  (c.components || []).forEach(comp => comps.appendChild(renderComponent(comp)));
+  renderAnnex(c.annex || {});
+}
+
+function renderComponent(comp) {
+  const wrap = document.createElement('div'); wrap.className = 'comp';
+  const head = document.createElement('div'); head.className = 'head';
+  const pill = document.createElement('span');
+  const validated = comp.status === 'validated';
+  pill.className = 'pill ' + (validated ? 'ok' : 'warn');
+  pill.textContent = validated ? 'validated' : 'needs review';
+  const n = document.createElement('span'); n.className = 'n'; n.textContent = (comp.id ? comp.id + '. ' : '') + (comp.name || '');
+  head.appendChild(n); head.appendChild(pill);
+  const body = document.createElement('div'); body.className = 'body';
+  if (Array.isArray(comp.bullets) && comp.bullets.length) {
+    const ul = document.createElement('ul');
+    comp.bullets.forEach(b => { const li = document.createElement('li'); li.innerHTML = esc(b); ul.appendChild(li); });
+    body.appendChild(ul);
+  }
+  (comp.tables || []).forEach(t => body.appendChild(renderTable(t)));
+  (comp.flags || []).forEach(f => { const d = document.createElement('div'); d.className = 'flags'; d.textContent = '⚑ ' + f; body.appendChild(d); });
+  if (Array.isArray(comp.missing) && comp.missing.length) {
+    const d = document.createElement('div'); d.className = 'missing'; d.textContent = 'Missing / uncertain: ' + comp.missing.join('; '); body.appendChild(d);
+  }
+  if (!body.childNodes.length) { const d = document.createElement('div'); d.className = 'muted'; d.textContent = 'not covered in SOW'; body.appendChild(d); }
+  head.onclick = () => body.classList.toggle('hidden');
+  wrap.appendChild(head); wrap.appendChild(body);
+  return wrap;
+}
+
+function renderTable(t) {
+  const table = document.createElement('table');
+  if (Array.isArray(t.columns) && t.columns.length) {
+    const tr = document.createElement('tr');
+    t.columns.forEach(col => { const th = document.createElement('th'); th.textContent = col; tr.appendChild(th); });
+    table.appendChild(tr);
+  }
+  (t.rows || []).forEach(row => {
+    const tr = document.createElement('tr');
+    (Array.isArray(row) ? row : [row]).forEach(cell => { const td = document.createElement('td'); td.innerHTML = esc(cell); tr.appendChild(td); });
+    table.appendChild(tr);
+  });
+  return table;
+}
+
+function renderAnnex(annex) {
+  const el = $('annex'); el.innerHTML = '';
+  const h = document.createElement('h2'); h.textContent = 'Companion Annex'; h.style.marginTop = '22px'; el.appendChild(h);
+  section(el, 'SOW coverage report', (annex.coverage || []).map(c => `${esc(c.section)} — <strong>${esc(c.status)}</strong>${c.note ? ' · ' + esc(c.note) : ''}`));
+  section(el, 'Fact registry', (annex.factRegistry || []).map(f => `${esc(f.fact)} <span class="muted">[${esc(f.source)}]</span>`));
+  section(el, 'Consistency checks', (annex.consistencyChecks || []).map(esc));
+  section(el, 'Fill checklist', (annex.fillChecklist || []).map(esc));
+  section(el, 'PM review notes', (annex.pmReviewNotes || []).map(esc));
+}
+
+function section(parent, title, items) {
+  const card = document.createElement('div'); card.className = 'comp';
+  const head = document.createElement('div'); head.className = 'head';
+  const n = document.createElement('span'); n.className = 'n'; n.textContent = title; head.appendChild(n);
+  const pill = document.createElement('span'); pill.className = 'pill ' + (items.length ? 'ok' : 'warn'); pill.textContent = items.length + ' item' + (items.length === 1 ? '' : 's'); head.appendChild(pill);
+  const body = document.createElement('div'); body.className = 'body';
+  if (items.length) { const ul = document.createElement('ul'); items.forEach(i => { const li = document.createElement('li'); li.innerHTML = i; ul.appendChild(li); }); body.appendChild(ul); }
+  else { const d = document.createElement('div'); d.className = 'muted'; d.textContent = 'none'; body.appendChild(d); }
+  head.onclick = () => body.classList.toggle('hidden');
+  card.appendChild(head); card.appendChild(body); parent.appendChild(card);
+}
+
+// ── Word (.doc) export — dependency-free Word-compatible HTML ──
+function wordDoc(title, inner) {
+  return '<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+    '<head><meta charset="utf-8"><title>' + esc(title) + '</title>' +
+    '<style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;color:#1b1b1f;}' +
+    'h1{font-size:18pt;}h2{font-size:13pt;border-bottom:1px solid #999;padding-bottom:3px;margin-top:18pt;}' +
+    'table{border-collapse:collapse;width:100%;}td,th{border:1px solid #999;padding:4px 7px;font-size:10pt;vertical-align:top;}' +
+    'th{background:#eee;}ul{margin:4pt 0;}li{margin:2pt 0;}.flag{color:#b7791f;}.miss{color:#b4313a;}.muted{color:#666;}</style></head><body>' +
+    inner + '</body></html>';
+}
+
+function download(filename, html) {
+  const blob = new Blob(['\ufeff' + html], { type: 'application/msword' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+}
+
+function tableHtml(t) {
+  let h = '<table>';
+  if (t.columns && t.columns.length) { h += '<tr>' + t.columns.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr>'; }
+  (t.rows || []).forEach(r => { h += '<tr>' + (Array.isArray(r) ? r : [r]).map(c => '<td>' + esc(c) + '</td>').join('') + '</tr>'; });
+  return h + '</table>';
+}
+
+$('dlCharter').onclick = () => {
+  if (!lastCharter) return;
+  const c = lastCharter;
+  let inner = '<h1>Project Charter (SAP PM_15)</h1>';
+  inner += '<p><strong>Project:</strong> ' + esc(c.projectName || '[FILL: Project Name]') + '<br>';
+  inner += '<strong>SOW reference:</strong> ' + esc(c.sowReference || 'not covered in SOW') + '<br>';
+  inner += '<strong>Generated:</strong> ' + esc(c.generatedAt || '') + '</p>';
+  inner += '<p class="muted"><em>First draft for human review. Complete all [FILL: …] tokens and validate against the SOW before signing.</em></p>';
+  (c.components || []).forEach(comp => {
+    inner += '<h2>' + esc((comp.id ? comp.id + '. ' : '') + (comp.name || '')) + '</h2>';
+    if (comp.bullets && comp.bullets.length) inner += '<ul>' + comp.bullets.map(b => '<li>' + esc(b) + '</li>').join('') + '</ul>';
+    (comp.tables || []).forEach(t => inner += tableHtml(t));
+    (comp.flags || []).forEach(f => inner += '<p class="flag">⚑ ' + esc(f) + '</p>');
+    if (comp.missing && comp.missing.length) inner += '<p class="miss">Missing / uncertain: ' + esc(comp.missing.join('; ')) + '</p>';
+    if (!(comp.bullets && comp.bullets.length) && !(comp.tables && comp.tables.length)) inner += '<p class="muted">not covered in SOW</p>';
+  });
+  inner += '<h2>Authorization &amp; Acceptance</h2><p>Project Manager: ________________  Date: __________<br>Sponsor: ________________  Date: __________</p>';
+  download((c.projectName || 'project') + '-charter.doc', wordDoc('Project Charter', inner));
+};
+
+$('dlAnnex').onclick = () => {
+  if (!lastCharter || !lastCharter.annex) return;
+  const a = lastCharter.annex;
+  const block = (title, items, fmt) => {
+    let h = '<h2>' + esc(title) + '</h2>';
+    if (!items || !items.length) return h + '<p class="muted">none</p>';
+    return h + '<ul>' + items.map(i => '<li>' + fmt(i) + '</li>').join('') + '</ul>';
+  };
+  let inner = '<h1>Project Charter — Companion Annex</h1>';
+  inner += block('SOW coverage report', a.coverage, c => esc(c.section) + ' — <strong>' + esc(c.status) + '</strong>' + (c.note ? ' · ' + esc(c.note) : ''));
+  inner += block('Fact registry', a.factRegistry, f => esc(f.fact) + ' [' + esc(f.source) + ']');
+  inner += block('Consistency checks', a.consistencyChecks, esc);
+  inner += block('Fill checklist', a.fillChecklist, esc);
+  inner += block('PM review notes', a.pmReviewNotes, esc);
+  download((lastCharter.projectName || 'project') + '-charter-annex.doc', wordDoc('Charter Annex', inner));
+};
+</script>
+</body>
+</html>

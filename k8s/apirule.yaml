@@ -1,0 +1,25 @@
+apiVersion: gateway.kyma-project.io/v2
+kind: APIRule
+metadata:
+  name: project-charter
+  namespace: s4pc
+spec:
+  # Public host = leftmost label + Kyma cluster domain.
+  # kubectl get configmap shoot-info -n kube-system -o jsonpath='{.data.domain}'
+  hosts:
+    - project-charter.a0967b4.kyma.ondemand.com
+  # Traffic enters the SAP Approuter, which performs the interactive XSUAA login
+  # (OAuth2 auth-code flow) and enforces the Author scope, then forwards to the
+  # internal project-charter app. The gateway itself does noAuth so it never
+  # blocks the login redirect/callback — auth is the approuter's job.
+  service:
+    name: project-charter-approuter
+    port: 5000
+  gateway: kyma-system/kyma-gateway
+  rules:
+    - path: /*
+      methods: [GET, POST, PUT, DELETE, PATCH, OPTIONS, HEAD]
+      noAuth: true
+      # Charter generation calls AI Core and can run for minutes; raise the gateway
+      # request timeout well above Istio's ~15s default (seconds; max 3900).
+      timeout: 900

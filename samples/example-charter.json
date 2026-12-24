@@ -1,0 +1,56 @@
+{
+  "projectName": "[FILL: Project Name]",
+  "sowReference": "SOW-2026-0042, signed 19 Jan 2026 between [FILL: Client Name] and [FILL: SI Name] [SOW cover]",
+  "generatedAt": "2026-01-20T10:00:00.000Z",
+  "components": [
+    {
+      "id": 1,
+      "name": "Project Purpose",
+      "format": "bullets",
+      "status": "validated",
+      "bullets": [
+        "SOW-2026-0042 engages [FILL: SI Name] to deliver an S/4HANA Public Cloud finance transformation [SOW §1.1]",
+        "Business need: retire the legacy ECC landscape before its 2027 support end [SOW §1.2]",
+        "Expected benefit: standardised record-to-report across three entities [SOW §1.3]",
+        "S/4HANA Public Cloud chosen for clean-core, quarterly-release delivery model [SOW §1.4]"
+      ],
+      "tables": [],
+      "flags": [],
+      "missing": []
+    },
+    {
+      "id": 2,
+      "name": "Objectives & Success Criteria",
+      "format": "table",
+      "status": "needs-review",
+      "bullets": [],
+      "tables": [
+        {
+          "columns": ["Objective", "Metric", "Target", "Date"],
+          "rows": [
+            ["Go-live on S/4HANA Public Cloud", "Productive system", "Wave 1 live", "30 Jun 2026 [SOW §3.1]"]
+          ]
+        }
+      ],
+      "flags": ["only 1 measurable objective found in SOW — human to confirm"],
+      "missing": ["additional measurable objectives if the SOW intends more than one"]
+    }
+  ],
+  "annex": {
+    "coverage": [
+      { "section": "Introduction / Background", "status": "covered", "note": "§1.1–1.4" },
+      { "section": "Acceptance", "status": "partial", "note": "closure criteria thin" }
+    ],
+    "factRegistry": [
+      { "fact": "Wave 1 go-live 30 Jun 2026", "source": "SOW §3.1" }
+    ],
+    "consistencyChecks": [
+      "Go-live date 30 Jun 2026 consistent across components 2 and 5"
+    ],
+    "fillChecklist": ["[FILL: Project Name]", "[FILL: Client Name]", "[FILL: SI Name]"],
+    "pmReviewNotes": [
+      "No exclusions section present — scope-creep risk; confirm with client [SOW §2]"
+    ]
+  },
+  "summary": { "total": 11, "validated": 1, "needsReview": 1, "fillTokens": 3 }
+}

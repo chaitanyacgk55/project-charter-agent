@@ -1,0 +1,14 @@
+{
+  "name": "project-charter-agent",
+  "version": "1.0.0",
+  "description": "SAP S/4HANA Public Cloud Project Charter Agent — turns a signed SOW into a review-ready SAP PM_15 Project Charter + Annex, deployable on BTP Kyma behind XSUAA.",
+  "private": true,
+  "scripts": {
+    "serve": "node scripts/server.js",
+    "start": "node scripts/server.js"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "hdb": "^0.19.9"
+  }
+}

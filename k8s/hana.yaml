@@ -1,0 +1,44 @@
+# Shared HDI container (SAP HANA Cloud) for the "growActive" tool suite, via the
+# BTP service operator. The `hana` / `hdi-shared` plan carves an isolated schema
+# (HDI container) out of the subaccount's SAP HANA Cloud instance. This container
+# is COMMON across the growActive tools (SAP Code Reviewer, Test Case Generator,
+# Project Charter Agent, ...); each tool deploys its OWN tables into it and binds
+# to it for runtime access. The Project Charter Agent deploys CHARTER_AUDIT (and
+# the shared AGENT_AUDIT_LOG) via k8s/hdi-deploy-job.yaml.
+#
+# ALREADY PROVISIONED: in most deployments this instance + binding already exist
+# in s4pc (created when the first growActive tool was deployed). Re-applying this
+# file is idempotent and safe, but it is NOT part of `kubectl apply -k .` — apply
+# it on its own ONLY if the instance/binding is missing:
+#
+#   kubectl apply -f k8s/hana.yaml
+#
+# Kubernetes object names must be lowercase (RFC-1123), so the resource is
+# `growactive-tools-hdi`; spec.externalName sets the BTP display name to the exact
+# `growActive-tools-hdi`.
+apiVersion: services.cloud.sap.com/v1
+kind: ServiceInstance
+metadata:
+  name: growactive-tools-hdi
+  namespace: s4pc
+spec:
+  serviceOfferingName: hana
+  servicePlanName: hdi-shared
+  externalName: growActive-tools-hdi
+  # If the subaccount has MORE THAN ONE SAP HANA Cloud instance, pin the target by
+  # uncommenting and setting its GUID (HANA Cloud Central -> instance -> "Instance ID"):
+  # parameters:
+  #   database_id: "<hana-cloud-instance-guid>"
+---
+apiVersion: services.cloud.sap.com/v1
+kind: ServiceBinding
+metadata:
+  name: growactive-tools-hdi-binding
+  namespace: s4pc
+spec:
+  serviceInstanceName: growactive-tools-hdi
+  secretName: growactive-tools-hdi-binding
+  # Store the whole credentials object as ONE JSON string under the key
+  # `credentials`, so both the app (HANA_CREDENTIALS env) and the hdi-deploy Job
+  # (VCAP_SERVICES) can consume it without guessing individual key names.
+  secretKey: credentials

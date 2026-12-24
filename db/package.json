@@ -1,0 +1,13 @@
+{
+  "name": "project-charter-db",
+  "version": "1.0.0",
+  "description": "HDI container content (CHARTER_AUDIT + shared AGENT_AUDIT_LOG) for the Project Charter Agent, deployed into the shared growActive-tools-hdi container",
+  "private": true,
+  "dependencies": {
+    "@sap/hdi-deploy": "^5.3.0",
+    "hdb": "^0.19.9"
+  },
+  "scripts": {
+    "start": "node node_modules/@sap/hdi-deploy/deploy.js"
+  }
+}

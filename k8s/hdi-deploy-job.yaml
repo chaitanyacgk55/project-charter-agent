@@ -1,0 +1,61 @@
+# One-off Job that deploys this tool's HDI content (CHARTER_AUDIT + the shared
+# AGENT_AUDIT_LOG) into the shared growActive-tools-hdi container. The HDI instance
+# + binding live in `s4pc`, and this Job runs in `s4pc` too, reading the
+# `growactive-tools-hdi-binding` Secret DIRECTLY (no copy) and the Kyma registry
+# pull secret (dockerregistry-config, already in s4pc). Run it AFTER the deployer
+# image is built (kaniko-db). Re-run whenever db/ changes — a Job is immutable, so
+# delete + re-apply:
+#
+#   kubectl -n s4pc delete job project-charter-hdi-deploy --ignore-not-found
+#   kubectl apply -f k8s/hdi-deploy-job.yaml
+#   kubectl -n s4pc wait --for=condition=complete job/project-charter-hdi-deploy --timeout=10m
+#   kubectl -n s4pc logs job/project-charter-hdi-deploy -f
+#
+# SHARED-CONTAINER SAFETY: --no-auto-undeploy is passed so this deploy NEVER
+# removes tables owned by OTHER growActive tools (e.g. the Code Reviewer's
+# REVIEW_AUDIT) that are not part of THIS tool's db/ content.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: project-charter-hdi-deploy
+  namespace: s4pc
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 3600
+  template:
+    metadata:
+      annotations:
+        # A one-off Job must NOT get an Istio sidecar: the sidecar keeps running
+        # after hdi-deploy exits, so the pod never reaches Completed and
+        # `wait --for=condition=complete` would hang.
+        sidecar.istio.io/inject: "false"
+    spec:
+      restartPolicy: Never
+      imagePullSecrets:
+        - name: dockerregistry-config
+      containers:
+        - name: hdi-deploy
+          image: localhost:32137/project-charter-db:v1
+          imagePullPolicy: Always
+          command: ["sh", "-c"]
+          args:
+            # Build VCAP_SERVICES from the single-JSON `credentials` key of the
+            # binding Secret, then deploy from the MODULE ROOT (/app). The
+            # --no-auto-undeploy flag protects other tools' tables in the shared
+            # container.
+            - |
+              export VCAP_SERVICES='{"hana":[{"name":"growActive-tools-hdi","label":"hana","tags":["hana","hdi-shared"],"credentials":'"$HANA_CREDENTIALS"'}]}'
+              cd /app
+              exec node /app/node_modules/@sap/hdi-deploy/deploy.js --no-auto-undeploy
+          env:
+            - name: HANA_CREDENTIALS
+              valueFrom:
+                secretKeyRef:
+                  name: growactive-tools-hdi-binding
+                  key: credentials
+            # Exit after deploying instead of staying alive.
+            - name: EXIT
+              value: "1"
+          resources:
+            requests: { cpu: "100m", memory: "256Mi" }
+            limits: { cpu: "1", memory: "1Gi" }

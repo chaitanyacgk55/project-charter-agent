@@ -1,0 +1,36 @@
+{
+  "xsappname": "project-charter",
+  "tenant-mode": "dedicated",
+  "description": "Project Charter Agent — SOW-to-SAP PM_15 Project Charter for S/4HANA Public Cloud projects",
+
+  "scopes": [
+    {
+      "name": "$XSAPPNAME.Author",
+      "description": "Permission to upload an SOW and generate a project charter"
+    }
+  ],
+
+  "attributes": [],
+
+  "role-templates": [
+    {
+      "name": "Author",
+      "description": "Authors can upload SOWs and generate project charters",
+      "scope-references": ["$XSAPPNAME.Author"],
+      "attribute-references": []
+    }
+  ],
+
+  "role-collections": [
+    {
+      "name": "Z_project_charter",
+      "description": "End-users of the Project Charter Agent",
+      "role-template-references": ["$XSAPPNAME.Author"]
+    }
+  ],
+
+  "oauth2-configuration": {
+    "redirect-uris": ["https://**"],
+    "credential-types": ["binding-secret"]
+  }
+}
