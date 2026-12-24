@@ -35,7 +35,10 @@ resources:
   - k8s/apirule.yaml
 
 configMapGenerator:
-  - name: approuter-xsapp
+  # Uniquely named per-tool: s4pc is shared with other growActive tools (e.g. the
+  # SAP Code Reviewer) whose approuter ConfigMap is `approuter-xsapp` — a generic
+  # name would clobber theirs. Keep this tool's name distinct.
+  - name: project-charter-xsapp
     files:
       - xs-app.json=approuter/xs-app.json
 
@@ -44,7 +47,7 @@ secretGenerator:
     envs:
       - .env
 
-# Keep stable names (approuter-xsapp, project-charter-secrets) so the manifests
-# that reference them by name keep working.
+# Keep stable names (project-charter-xsapp, project-charter-secrets) so the
+# manifests that reference them by name keep working.
 generatorOptions:
   disableNameSuffixHash: true

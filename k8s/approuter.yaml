@@ -25,7 +25,7 @@ spec:
         # without rebuilding the image.
         - name: xsapp
           configMap:
-            name: approuter-xsapp
+            name: project-charter-xsapp
       containers:
         - name: approuter
           image: localhost:32137/project-charter-approuter:v1
